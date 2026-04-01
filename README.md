@@ -99,13 +99,17 @@ F9P の RTCM3 出力レートを下げるか RING_BUF_SIZE を増やして対処
 
 ## ntripcaster 設定（VPS 側）
 
-`/home/yasu/ntripcaster` (Zig リライト版) の conf にマウントポイントを追加:
+ntripcaster.conf にマウントポイントを追加:
 
 ```
-# ntripcaster.conf
-mountpoint /RTCM32_F9P
-  password source_password
+# encoder_password は SOURCE ハンドシェイクで使うパスワード（全ソース共通）
+encoder_password source_password
+
+# マウントポイント行（認証不要なら末尾のユーザ列なし）
+/RTCM32_F9P
 ```
+
+config.h の `NTRIP_PASSWORD` を ntripcaster.conf の `encoder_password` に合わせること。
 
 ## 制限事項
 
