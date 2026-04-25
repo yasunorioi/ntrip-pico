@@ -2,6 +2,64 @@
 
 u-blox F9P 基準局の RTCM3 データを WiFi 経由で ntripcaster に送るメディアコンバータ。
 
+## アーキテクチャ
+
+```mermaid
+flowchart TD
+
+subgraph group_firmware["Firmware"]
+  node_sketch["Pico W app<br/>Arduino sketch<br/>[ntrip_server.ino]"]
+  node_buf["Ring buffer<br/>4 KB buffer"]
+  node_tcp["TCP client<br/>socket egress"]
+  node_handshake["NTRIP v1<br/>source handshake"]
+end
+
+subgraph group_hardware["Hardware I/O"]
+  node_uart["Serial1<br/>UART ingest"]
+  node_wifi["Wi-Fi<br/>network connect"]
+end
+
+subgraph group_external["External services"]
+  node_f9p(("F9P<br/>GNSS receiver"))
+  node_caster[("ntripcaster<br/>NTRIP caster")]
+end
+
+subgraph group_ops["Ops & config"]
+  node_cfg["Config<br/>settings header<br/>[config.h]"]
+  node_status{{"Status<br/>logs and LEDs"}}
+end
+
+node_f9p -->|"RTCM3 bytes"| node_uart
+node_uart -->|"ingest"| node_buf
+node_buf -->|"forward"| node_tcp
+node_sketch -->|"controls"| node_uart
+node_sketch -->|"connects"| node_wifi
+node_wifi -->|"enables"| node_tcp
+node_tcp -->|"starts"| node_handshake
+node_handshake -->|"SOURCE / ICY"| node_caster
+node_cfg -.->|"SSID / password"| node_wifi
+node_cfg -.->|"host / port / mount"| node_handshake
+node_cfg -.->|"password match"| node_caster
+node_sketch -->|"reports"| node_status
+node_sketch -->|"sizes"| node_buf
+node_sketch -->|"streams"| node_tcp
+
+click node_sketch "https://github.com/yasunorioi/ntrip-pico/blob/master/ntrip_server/ntrip_server.ino"
+click node_cfg "https://github.com/yasunorioi/ntrip-pico/blob/master/ntrip_server/config.h"
+
+classDef toneNeutral fill:#f8fafc,stroke:#334155,stroke-width:1.5px,color:#0f172a
+classDef toneBlue fill:#dbeafe,stroke:#2563eb,stroke-width:1.5px,color:#172554
+classDef toneAmber fill:#fef3c7,stroke:#d97706,stroke-width:1.5px,color:#78350f
+classDef toneMint fill:#dcfce7,stroke:#16a34a,stroke-width:1.5px,color:#14532d
+classDef toneRose fill:#ffe4e6,stroke:#e11d48,stroke-width:1.5px,color:#881337
+classDef toneIndigo fill:#e0e7ff,stroke:#4f46e5,stroke-width:1.5px,color:#312e81
+classDef toneTeal fill:#ccfbf1,stroke:#0f766e,stroke-width:1.5px,color:#134e4a
+class node_sketch,node_buf,node_tcp,node_handshake toneBlue
+class node_uart,node_wifi toneAmber
+class node_f9p,node_caster toneMint
+class node_cfg,node_status toneRose
+```
+
 ## 構成
 
 ```
